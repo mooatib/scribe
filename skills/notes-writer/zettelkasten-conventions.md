@@ -4,16 +4,16 @@
 
 Each note type maps to an existing vault folder. The type determines structure, atomicity, and linking expectations.
 
-| Type | Folder | Purpose | Atomic? | Template |
+| Type | Folder Role | Purpose | Atomic? | Template |
 |------|--------|---------|---------|----------|
-| Fleeting | `110 Daily notes/` | Quick captures, daily work log | No — append entries | Daily note |
-| Literature | `130 Tech notes/` | Summarize external knowledge, docs, articles | Yes | Tech note |
-| Permanent | `130 Tech notes/` | Original insight, architecture decision, discovered pattern | Yes | Tech note or Decision record |
-| Project | `800 Projects/<project>/` | Project-scoped documentation | Yes | Project note |
-| Reference | `300 Cheatsheets/` | Commands, configs, quick lookups | No — living doc | Cheatsheet |
-| Meeting | `120 Meeting notes/` | Meeting captures with action items | Yes | Meeting note |
-| Setup guide | `130 Tech notes/` | Installation & configuration walkthroughs | Yes | Setup guide |
-| MOC | `000 Index/` | Maps of Content — link clusters of related notes | No — living doc | MOC |
+| Fleeting | Daily notes folder | Quick captures, daily work log | No — append entries | Daily note |
+| Literature | Tech notes folder | Summarize external knowledge, docs, articles | Yes | Tech note |
+| Permanent | Tech notes folder | Original insight, architecture decision, discovered pattern | Yes | Tech note or Decision record |
+| Project | Projects folder | Project-scoped documentation | Yes | Project note |
+| Reference | Cheatsheets folder | Commands, configs, quick lookups | No — living doc | Cheatsheet |
+| Meeting | Meeting notes folder | Meeting captures with action items | Yes | Meeting note |
+| Setup guide | Tech notes folder | Installation & configuration walkthroughs | Yes | Setup guide |
+| MOC | MOC folder | Maps of Content — link clusters of related notes | No — living doc | MOC |
 
 ### Choosing a note type
 
@@ -108,14 +108,13 @@ superseded_by: "Successor Note Title"
 
 ## Tagging Taxonomy
 
-Tags are lowercase, hyphenated, and organized into three categories.
+Tags are lowercase, hyphenated, and organized into three categories. Define your own domain and type tags in `~/.config/notes-writer/config.yaml` or build them organically as you capture notes.
 
 ### Domain tags — what product/area this relates to
-- `rumo` — Rumo recommendation platform
-- `spideocentral` — SpideoCentral / search platform
-- `infrastructure` — Kubernetes, AWS, CI/CD, Terraform
-- `go-product` — Go product onboarding
-- `tooling` — Dev tools, editors, CLI utilities
+
+Examples: `work`, `personal`, `project-x`, `client-y`, `infrastructure`
+
+Define domain tags that reflect your work's natural boundaries. The skill can auto-discover new domains from note creation.
 
 ### Type tags — what kind of knowledge this captures
 - `architecture` — System design, service interactions
@@ -145,18 +144,6 @@ Tags are lowercase, hyphenated, and organized into three categories.
 
 ---
 
-## Language
-
-All notes are written in **English only**, regardless of the conversation language.
-
-### Handling French legacy notes
-- **During MOC updates**: If a French note is being linked into a MOC, offer to translate it: `"[[Note Title]] is in French — want me to translate it to English while linking it?"`
-- **During cross-referencing**: Write MOC descriptions and "See Also" entries in English, even if the linked note is in French
-- **Translation rule**: Only translate when actively working with the note — don't batch-translate unprompted
-- **Preserve originals**: When translating, replace the content in-place (same file) after showing the user the translation
-
----
-
 ## Linking Rules
 
 ### Mandatory links
@@ -171,7 +158,7 @@ All notes are written in **English only**, regardless of the conversation langua
 
 ### Linking patterns
 - **"See also" section** — at the end of tech notes, list related notes
-- **Contextual inline links** — link terms naturally in the body: `This builds on [[Kafka SSL Configuration]]`
+- **Contextual inline links** — link terms naturally in the body: `This builds on [[Related Note Title]]`
 - **Daily note anchors** — in daily notes, link back to the tech notes you worked on
 
 ### Anti-patterns
@@ -212,12 +199,12 @@ When a note is too large:
 |-----------|---------|---------|
 | Daily note | `YYYY-MM-DD.md` | `2026-04-15.md` |
 | Meeting note | `YYYY-MM-DD <type>.md` | `2026-04-15 Grooming.md` |
-| Tech note | `<descriptive-title>.md` | `Kafka SSL Certificate Rotation.md` |
-| Setup guide | `<service> - Setup.md` | `Rumo MCP - Setup.md` |
-| Decision record | `<topic> - Decision.md` | `Search Scorer Algorithm - Decision.md` |
+| Tech note | `<descriptive-title>.md` | `API Integration.md` |
+| Setup guide | `<service> - Setup.md` | `<Service Name> - Setup.md` |
+| Decision record | `<topic> - Decision.md` | `<Topic> - Decision.md` |
 | Project note | `<topic>.md` (inside project folder) | `API Migration Plan.md` |
 | Cheatsheet | `<tool>.md` | `Vim.md` |
-| MOC | `<domain>.md` (inside `000 Index/`) | `Rumo.md` |
+| MOC | `<domain>.md` (inside MOC folder) | `<Domain Name>.md` |
 
 ### Rules
 - Use title case for note names

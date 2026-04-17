@@ -6,18 +6,21 @@ How the skill creates, updates, and maintains Maps of Content in the vault.
 
 ## Initial MOC Structure
 
-The `000 Index/` folder serves as the vault's navigation hub. These MOCs should exist:
+MOCs organize your vault around **domains** (areas of knowledge) and **functions** (organizing principles like projects, meetings).
 
-| MOC File | Covers | Links to |
-|----------|--------|----------|
-| `Home.md` | Root index — entry point to the vault | All domain MOCs below |
-| `Rumo.md` | Rumo recommendation platform | Tech notes, setup guides, decisions in `130 Tech notes/Rumo/` |
-| `SpideoCentral.md` | Search platform | Notes in `130 Tech notes/SpideoCentral/` |
-| `Infrastructure.md` | K8s, AWS, CI/CD, Terraform | Infrastructure-related tech notes |
-| `Projects.md` | Active project tracking | Notes in `800 Projects/` |
-| `Meetings.md` | Meeting log | Notes in `120 Meeting notes/` |
+### Root MOC
 
-### Home MOC structure
+A root MOC (e.g., `Home.md`) serves as the vault's entry point and links to domain MOCs. This is typically the highest-level navigation structure.
+
+### Domain MOCs
+
+For each domain in your work (e.g., work, personal, infrastructure, projects), create a MOC that links related notes. Domain MOCs can have subfolders or nested sections within the same file.
+
+### Discovery
+
+On first use, the skill scans your MOC folder and asks you to identify which MOC is the "root" (entry point). For other MOCs, you can either configure them in `config.yaml` or build them organically by creating new MOCs as you capture notes.
+
+### Root MOC structure (example)
 
 ```markdown
 ---
@@ -26,23 +29,24 @@ created: YYYY-MM-DD
 tags: []
 ---
 
-# Home
+# <Root Title>
 
-Welcome to the vault. This is the root index.
+<One-sentence description of what this MOC covers.>
 
-## Domains
-- [[Rumo]] — Content recommendation platform
-- [[SpideoCentral]] — Search & scoring platform
-- [[Infrastructure]] — Kubernetes, AWS, CI/CD
+## <Domain 1>
+- [[<Domain MOC 1>]] — <brief description>
+- [[<Domain MOC 2>]] — <brief description>
 
-## Work
-- [[Projects]] — Active project documentation
-- [[Meetings]] — Meeting notes log
+## <Organizing Principle>
+- [[<MOC>]] — <description>
+- [[<MOC>]] — <description>
 
 ## Reference
-- Browse `300 Cheatsheets/` for command references
-- Browse `200 To-dos/` for task lists
+- Browse <Cheatsheets folder> for command references
+- Browse <To-dos folder> for task lists
 ```
+
+Each root MOC structure is unique to your vault organization. Customize the sections, domain names, and reference folders to match your setup.
 
 ---
 
@@ -94,22 +98,22 @@ The skill should detect and suggest these maintenance actions:
 ### Orphan detection
 - **Trigger**: When scanning the vault or after creating notes, check for notes with no `moc:` frontmatter or no inbound links from any MOC
 - **Action**: Suggest adding the orphan to an appropriate MOC
-- **Message**: `"Found [[Note Title]] with no MOC link — should I add it to [[Rumo]] under <sub-topic>?"`
+- **Message**: `"Found [[Note Title]] with no MOC link — should I add it to [[<Domain MOC>]] under <sub-topic>?"`
 
 ### Unsorted overflow
 - **Trigger**: A MOC's "Unsorted" section has more than 5 entries
 - **Action**: Suggest creating a new sub-topic section or redistributing
-- **Message**: `"[[Rumo]] MOC has 7 unsorted notes — want me to organize them into sub-topics?"`
+- **Message**: `"[[<Domain MOC>]] has 7 unsorted notes — want me to organize them into sub-topics?"`
 
 ### Stale link detection
 - **Trigger**: A MOC links to a note that no longer exists
 - **Action**: Flag for removal or point to the replacement
-- **Message**: `"[[Infrastructure]] links to [[Deleted Note]] which doesn't exist — should I remove it?"`
+- **Message**: `"[[<Domain MOC>]] links to [[Deleted Note]] which doesn't exist — should I remove it?"`
 
 ### MOC growth
 - **Trigger**: A MOC exceeds ~50 entries
 - **Action**: Suggest splitting into sub-MOCs
-- **Message**: `"[[Rumo]] has 52 entries — want me to split it into [[Rumo - API]], [[Rumo - Infrastructure]], etc.?"`
+- **Message**: `"[[<Domain MOC>]] has 52 entries — want me to split it into sub-MOCs?"`
 
 ### Periodic review
 All of the above maintenance checks are also run during the weekly periodic review (see `periodic-review.md`). The review provides a structured, scheduled sweep rather than relying solely on ad-hoc detection during sessions.

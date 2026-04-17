@@ -6,7 +6,7 @@ Reference for all note templates used in the vault. Each template includes requi
 
 ## Daily Note
 
-**Folder**: `100 Notes/110 Daily notes/`  
+**Folder**: Daily notes folder  
 **Filename**: `YYYY-MM-DD.md`  
 **Behavior**: Append if file exists, create if not. No frontmatter.
 
@@ -37,7 +37,7 @@ Use `###` topic headers only when logging work on 3+ distinct topics in one day:
 
 ## Tech Note (Literature / Permanent)
 
-**Folder**: `100 Notes/130 Tech notes/` (or subdomain subfolder)  
+**Folder**: Tech notes folder  
 **Filename**: `<Descriptive Title>.md`
 
 ```markdown
@@ -73,7 +73,7 @@ moc: Parent MOC
 
 ## Meeting Note
 
-**Folder**: `100 Notes/120 Meeting notes/`  
+**Folder**: Meeting notes folder  
 **Filename**: `YYYY-MM-DD <Type>.md`
 
 ```markdown
@@ -116,7 +116,7 @@ See also: [[Work To-dos]]
 
 ## Decision Record
 
-**Folder**: `100 Notes/130 Tech notes/` (or project subfolder)  
+**Folder**: Tech notes folder  
 **Filename**: `<Topic> - Decision.md`
 
 ```markdown
@@ -152,7 +152,7 @@ moc: Parent MOC
 
 ## Setup Guide
 
-**Folder**: `100 Notes/130 Tech notes/` (or project subfolder)  
+**Folder**: Tech notes folder  
 **Filename**: `<Service> - Setup.md`
 
 ```markdown
@@ -189,7 +189,7 @@ moc: Parent MOC
 
 ## MOC (Map of Content)
 
-**Folder**: `000 Index/`  
+**Folder**: MOC folder  
 **Filename**: `<Domain>.md`
 
 ```markdown
@@ -224,7 +224,7 @@ tags: [<domain-tag>]
 
 ## Project Note
 
-**Folder**: `800 Projects/<project>/`  
+**Folder**: Projects folder  
 **Filename**: `<Topic>.md`
 
 ```markdown
@@ -258,7 +258,7 @@ moc: Projects
 
 ## Cheatsheet (Reference Note)
 
-**Folder**: `300 Cheatsheets/`  
+**Folder**: Cheatsheets folder  
 **Filename**: `<Tool>.md`
 
 ```markdown
@@ -266,7 +266,7 @@ moc: Projects
 type: reference
 created: YYYY-MM-DD
 tags: [tooling]
-moc: Home
+moc: <Domain MOC>
 ---
 
 # <Tool> — Cheatsheet

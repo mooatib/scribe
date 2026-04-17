@@ -1,6 +1,6 @@
 ---
 name: vault-audit
-description: Run a structured cleanup audit of the Obsidian vault at /home/dib/obsidian-vault/. Use when user explicitly requests vault audit, vault cleanup, or vault organization. Two-mode operation: dry-run (scan + report) and execute (apply approved changes).
+description: Run a structured cleanup audit of a markdown-based zettelkasten vault (path from $NOTES_WRITER_VAULT env var or config.yaml). Use when user explicitly requests vault audit, vault cleanup, or vault organization. Two-mode operation: dry-run (scan + report) and execute (apply approved changes).
 ---
 
 # Vault Audit Agent
@@ -91,13 +91,13 @@ Propose splits for oversized notes.
 **Output**:
 ```yaml
 phase_3_changes:
-  - file: "130 Tech notes/Rumo API.md"
+  - file: "<tech-notes-folder>/<Example Note>.md"
     action: split
     keep_as: "MOC"
     extracts:
-      - title: "Download Service"
+      - title: "<Sub-topic A>"
         lines: "45-120"
-      - title: "Kafka Flow"
+      - title: "<Sub-topic B>"
         lines: "201-280"
 ```
 
@@ -114,15 +114,15 @@ Propose MOC creation and cross-references.
 **Output**:
 ```yaml
 phase_4_changes:
-  - file: "000 Index/Home.md"
+  - file: "<moc-folder>/<Domain MOC>.md"
     action: create
     content: "[MOC structure draft]"
-  - file: "100 Notes/Tech note A.md"
+  - file: "<tech-notes-folder>/<Example Note>.md"
     action: add_links
-    moc_parent: "Tech MOC"
+    moc_parent: "<Domain MOC>"
     wikilinks:
-      - "[[Kafka]]"
-      - "[[API Design]]"
+      - "[[<Related Topic>]]"
+      - "[[<Related Topic 2>]]"
 ```
 
 ### Phase 5: Verify (Dry-Run)
@@ -222,10 +222,10 @@ Status: ✅ Vault is zettelkasten-compliant
 
 ## Scope & Boundaries
 
-- **In scope**: Read/write vault files at `/home/dib/obsidian-vault/`
-- **Out of scope**: Repo files, Obsidian config, templates folder
+- **In scope**: Read/write vault files (path from `$NOTES_WRITER_VAULT` env var or config.yaml)
+- **Out of scope**: Repo files, editor config, templates folder
 - **References**: 
-  - Load `~/.claude/skills/notes-writer/zettelkasten-conventions.md` at runtime
-  - Load `~/.claude/skills/notes-writer/moc-management.md` at runtime
-  - Load `~/.claude/skills/notes-writer/detection-rules.md` at runtime
-  - Load `~/.claude/skills/notes-writer/templates.md` for note structure examples
+  - Load `skills/notes-writer/zettelkasten-conventions.md` at runtime
+  - Load `skills/notes-writer/moc-management.md` at runtime
+  - Load `skills/notes-writer/detection-rules.md` at runtime
+  - Load `skills/notes-writer/templates.md` for note structure examples

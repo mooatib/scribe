@@ -1,13 +1,13 @@
 ---
-name: obsidian-notes
+name: notes-writer
 description: >
   Personal knowledge management skill using zettelkasten method. Captures learning,
-  findings, and work to the Obsidian vault. Manages note creation, MOC updates, linking,
+  findings, and work to a markdown-based zettelkasten vault. Manages note creation, MOC updates, linking,
   and periodic vault maintenance. Activates after significant work, on maintenance triggers,
   or when the user requests vault organization.
 ---
 
-# Obsidian Notes — Knowledge Management
+# Notes Writer — Knowledge Management
 
 ## Overview
 
@@ -23,32 +23,34 @@ This skill manages the user's personal knowledge vault using zettelkasten princi
 
 | File | Purpose |
 |------|---------|
+| `config.md` | Configuration via `$NOTES_WRITER_VAULT` env var and optional config.yaml |
 | `zettelkasten-conventions.md` | Note types, frontmatter standard, tagging taxonomy, linking rules, atomicity guidelines |
 | `templates.md` | All note templates with structure and examples |
 | `moc-management.md` | How to create, update, and maintain Maps of Content |
 | `periodic-review.md` | Weekly lite health check workflow |
 | `detection-rules.md` | Shared thresholds for orphan detection, oversizing, naming conventions |
-| `examples/` | Sample notes demonstrating conventions |
 
 **Read these documents before writing any note.** They define the conventions this skill enforces.
 
-## Vault
+## Vault Configuration
 
-**Base path**: `/home/dib/obsidian-vault/`  
-**Language**: English only
+**Required**: Set environment variable `$NOTES_WRITER_VAULT` to your vault's absolute path.
 
-### Folder structure
-```
-000 Index/              ← MOCs (Maps of Content)
-100 Notes/
-  110 Daily notes/      ← Fleeting notes (daily log, append-only)
-  120 Meeting notes/    ← Meeting captures
-  130 Tech notes/       ← Literature & permanent notes (subfolders by domain)
-200 To-dos/             ← Task lists
-300 Cheatsheets/        ← Reference notes
-800 Projects/           ← Project-scoped documentation
-999 Templates/          ← Obsidian templates (managed by Obsidian, not this skill)
-```
+**Optional**: Create `~/.config/notes-writer/config.yaml` to customize folder roles and taxonomy. See `config.md` for schema.
+
+### Folder roles
+
+This skill recognizes these conceptual folder roles. Their exact paths are discovered from your vault structure or configured in `config.yaml`:
+
+- **MOC folder** — Maps of Content linking notes by topic
+- **Daily notes folder** — Fleeting notes (daily log, append-only)
+- **Meeting notes folder** — Meeting captures
+- **Tech notes folder** — Literature & permanent notes (can have subfolders by domain)
+- **Cheatsheets folder** — Reference notes
+- **Projects folder** — Project-scoped documentation
+- **To-dos folder** — Task lists
+
+On first use, if `config.yaml` doesn't exist, the skill discovers these by scanning your vault root and asking for clarification if ambiguous.
 
 ---
 
@@ -193,14 +195,13 @@ This skill activates after other skills complete meaningful work. Recognize thes
 7. **Don't spam suggestions** — one suggestion per session end, max. Read the room.
 8. **Don't use inline hashtags for tags** — tags go in frontmatter `tags:` array (exception: legacy meeting notes)
 9. **Don't create a MOC without asking** — MOCs change vault navigation, always propose first
-10. **Don't write in French** — all notes in English, regardless of conversation language
 
 ---
 
 ## Rules
 
 1. **Ask first.** Never write to the vault without explicit approval.
-2. **Be specific.** "Document the Kafka SSL cert rotation fix" — not "document something."
+2. **Be specific.** "Document the [specific topic] fix" — not "document something."
 3. **Follow conventions.** Every note must comply with `zettelkasten-conventions.md` — frontmatter, tags, links, atomicity.
 4. **Use templates.** Always use the appropriate template from `templates.md`.
 5. **Update MOCs.** Every note creation includes a MOC update per `moc-management.md`.
