@@ -40,11 +40,6 @@ notes-writer/
 ├── skills/
 │   └── notes-writer/
 │       ├── SKILL.md       # Main skill definition & workflows
-│       ├── zettelkasten-conventions.md
-│       ├── templates.md
-│       ├── moc-management.md
-│       ├── periodic-review.md
-│       ├── detection-rules.md  # Shared detection thresholds
 │       └── config.md      # Configuration guide
 └── agents/
     └── vault-audit.md     # Structured vault cleanup agent (dry-run + execute)
@@ -68,14 +63,6 @@ The agent operates in two modes:
 1. **Dry-run** (default): Scans read-only and proposes a change plan
 2. **Execute**: Applies approved changes from the dry-run
 
-### Periodic Reviews (Skill)
-
-Get a quick health check of vault hygiene:
-
-> "Run a vault health check"
-
-Checks for orphan notes, oversized notes, stale MOCs, and tag health without modifying anything.
-
 ## Key Concepts
 
 ### Zettelkasten Principles
@@ -84,15 +71,19 @@ Checks for orphan notes, oversized notes, stale MOCs, and tag health without mod
 - Notes have **context** (filed in appropriate folder, tagged, linked to MOC)
 
 ### Note Types
-- **Fleeting**: Daily logs and quick captures (append to daily files)
-- **Literature**: Notes from external sources with citations
-- **Permanent**: Stable, reusable knowledge with self-contained explanations
-- **Meeting**: Structured captures from meetings with attendees and decisions
-- **Cheatsheet**: Reference material and command lists
-- **Setup Guide**: Step-by-step guides for tools and systems
+Three types only:
+- **log**: Append-only daily entries (`daily/YYYY-MM-DD.md`)
+- **knowledge**: Atomic evergreen notes, one concept, ≤150 lines (`knowledge/<slug>.md`)
+- **project**: Scoped to one active project or initiative (`projects/<slug>.md`)
 
-### Detection Thresholds
-All shared detection rules (orphan definitions, oversizing thresholds, frontmatter validation) are in `skills/notes-writer/detection-rules.md` to prevent drift between the skill and agent.
+### Capture Workflow
+Three phases: **Analyze** (identify type, find existing notes) → **Propose** (show filename + content; surface link/MOC suggestions as optional) → **Write** (execute only what's approved). Never skips a phase.
+
+### Graph Maintenance
+Suggest-only. The skill surfaces MOC and cross-link candidates; the user decides what to connect. No auto-linking or auto-MOC creation.
+
+### MANIFEST.md
+A session-cheap index at vault root (`MANIFEST.md`). Read at session start to get folder roles, MOC index, and recent notes without re-scanning. Refreshed after captures and audit runs.
 
 ## Configuration
 
@@ -107,13 +98,10 @@ Create `~/.config/notes-writer/config.yaml` to override defaults:
 ```yaml
 vault_path: /path/to/vault              # Overrides $NOTES_WRITER_VAULT if set
 folders:
-  daily:       "Daily notes"            # Path relative to vault_path
-  meetings:    "Meeting notes"
-  tech:        "Tech notes"
-  moc:         "MOCs"
-  cheatsheets: "Cheatsheets"
-  projects:    "Projects"
-  todos:       "To-dos"
+  daily:       "Daily notes"            # Path relative to vault_path — log notes
+  knowledge:   "Knowledge"              # Atomic evergreen notes
+  projects:    "Projects"               # Project-scoped notes
+  moc:         "MOCs"                   # Maps of Content (user-managed)
 tags:
   domains:     [work, personal]         # Your domain tags
   types:       [architecture, debugging, decision, setup]
@@ -123,11 +111,6 @@ All fields are optional. The skill auto-discovers missing folders or asks for cl
 
 ## Files
 
-- `SKILL.md` — Main skill with capture, maintenance, and audit workflows
-- `zettelkasten-conventions.md` — Complete definition of note types, structure, and conventions
-- `templates.md` — Templates for all note types with examples
-- `moc-management.md` — How to create and manage Maps of Content
-- `periodic-review.md` — Weekly health check workflow (lightweight audit)
-- `detection-rules.md` — Shared detection thresholds for both skill and agent
+- `SKILL.md` — Main skill: capture workflow, graph maintenance, detection thresholds, templates
 - `config.md` — Configuration guide for vault path and custom taxonomy
 - `vault-audit.md` (in agents/) — Full vault restructuring agent with dry-run and execute modes

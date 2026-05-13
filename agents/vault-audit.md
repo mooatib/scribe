@@ -28,20 +28,20 @@ Scan all markdown files and produce a status report.
 
 **Actions**:
 1. **List all files** with path, line count, detected type
-2. **Categorize** using note type definitions from `zettelkasten-conventions.md`
-3. **Flag issues** per `detection-rules.md`:
+2. **Categorize** into three types: `log` (daily/), `knowledge` (knowledge/), `project` (projects/). Files in other folders: classify by content or flag as unclassified.
+3. **Flag issues**:
    - Empty files (<3 content lines) → deletion candidates
-   - Oversized files (>150 lines) → split candidates
+   - Oversized `knowledge` notes (>150 lines) → split candidates
    - Missing frontmatter → normalization needed
-   - Inconsistent naming → rename needed
-   - Orphan notes → linking needed
+   - Inconsistent naming (not lowercase-kebab-case) → rename needed
+   - Orphan `knowledge` notes (0 incoming links, >7 days old) → linking needed
    - Wrong folder for type → relocation needed
 
 **Output format**:
 ```
 Vault Inventory — <date>
 Total files: N
-By type: Fleeting (N), Literature (N), Permanent (N), Meeting (N), ...
+By type: log (N), knowledge (N), project (N), unclassified (N)
 
 Issues found:
   - N empty files: [list]
@@ -57,9 +57,9 @@ Issues found:
 Propose metadata and naming standardizations.
 
 **Planned changes**:
-1. Add frontmatter to notes that lack it (infer type, created date, tags)
-2. Rename files with inconsistent naming (e.g., `DD-MM-YYYY` → `YYYY-MM-DD`)
-3. List empty daily notes as deletion candidates
+1. Add frontmatter to notes that lack it (infer type, date, tags)
+2. Rename files with inconsistent naming (e.g., uppercase or spaces → lowercase-kebab-case)
+3. List empty notes as deletion candidates
 4. Propose folder relocations for misplaced notes
 
 **Output**: Structured YAML block:
@@ -68,15 +68,15 @@ phase_2_changes:
   - file: "path/to/note.md"
     action: add_frontmatter
     frontmatter:
-      type: meeting
-      created: 2026-04-15
+      type: knowledge
+      date: 2026-04-15
       tags: [tech, api]
   - file: "path/to/old-name.md"
     action: rename
-    new_name: "2026-04-15 1-1.md"
+    new_name: "connection-pool-sizing.md"
   - file: "path/to/empty.md"
     action: suggest_delete
-    reason: "empty daily note"
+    reason: "empty note (<3 content lines)"
 ```
 
 ### Phase 3: Atomize (Dry-Run)
@@ -101,29 +101,32 @@ phase_3_changes:
         lines: "201-280"
 ```
 
-### Phase 4: Link (Dry-Run)
+### Phase 4: Link Candidates (Dry-Run, Suggest-Only)
 
-Propose MOC creation and cross-references.
+Surface MOC and cross-link candidates. **Do not auto-apply.** The user decides what to connect.
 
-**Planned changes**:
-1. Propose initial MOC structure (root Home.md + domain MOCs)
-2. Suggest MOC entries and linking for all notes
-3. Propose wikilink additions based on content mentions
-4. Suggest "See Also" sections
+**Planned output**:
+1. MOC creation candidates (only when ≥3 notes share a theme and no MOC exists)
+2. Cross-link candidates (strong conceptual overlap — shared mechanism, not just keyword)
+3. Notes that appear orphaned but have a natural MOC home
 
-**Output**:
+**Output** (candidates only — nothing is committed until user approves individual items):
 ```yaml
-phase_4_changes:
-  - file: "<moc-folder>/<Domain MOC>.md"
-    action: create
-    content: "[MOC structure draft]"
-  - file: "<tech-notes-folder>/<Example Note>.md"
-    action: add_links
-    moc_parent: "<Domain MOC>"
-    wikilinks:
-      - "[[<Related Topic>]]"
-      - "[[<Related Topic 2>]]"
+phase_4_candidates:
+  moc_candidates:
+    - theme: "<theme name>"
+      notes: ["[[Note A]]", "[[Note B]]", "[[Note C]]"]
+      suggested_moc: "<moc-folder>/<Theme MOC>.md"
+  cross_link_candidates:
+    - from: "<note A>"
+      to: "<note B>"
+      reason: "<one-line explanation of overlap>"
+  orphan_homes:
+    - note: "<orphan note>"
+      suggested_moc: "<existing MOC>"
 ```
+
+**Execute mode applies only items the user explicitly approved** (by including them in the changes block). Items not in the approved changes block are skipped.
 
 ### Phase 5: Verify (Dry-Run)
 
@@ -148,7 +151,7 @@ Proposed changes:
 After state (if approved):
   Files: (N ± splits)
   With frontmatter: M+X
-  Orphans: 0
+  Orphans: (depends on approved Phase 4 candidates)
   MOCs: N
   Avg note size: X → Y lines
 
@@ -171,8 +174,9 @@ Apply a set of approved changes from a prior dry-run.
 1. **Parse changes block** — validate format and extract all operations
 2. **Phase 2 execution** — apply frontmatter additions, renames, empty deletions
 3. **Phase 3 execution** — split oversized notes, create extracted notes, update originals with wikilinks
-4. **Phase 4 execution** — create MOCs, populate with links, update all note `moc:` fields
+4. **Phase 4 execution** — apply only the MOC creations and cross-links that the user explicitly included in the approved changes block; skip all others
 5. **Phase 5 verification** — final orphan/link/frontmatter check
+6. **MANIFEST.md refresh** — generate/update `MANIFEST.md` at vault root with current folder roles, MOC index (name + note count), last-10 notes by date, and stats (total notes, orphan count, oldest stale MOC)
 
 **Idempotency rules**:
 - If a rename target already exists, skip that rename
@@ -200,11 +204,9 @@ Errors:
 
 Final state:
   Files: N
-  Orphans: 0
-  Broken links: 0
-  Frontmatter coverage: 100%
-
-Status: ✅ Vault is zettelkasten-compliant
+  Orphans: N (N link candidates not applied)
+  Broken links: N
+  Frontmatter coverage: N%
 ```
 
 ---
@@ -224,8 +226,4 @@ Status: ✅ Vault is zettelkasten-compliant
 
 - **In scope**: Read/write vault files (path from `$NOTES_WRITER_VAULT` env var or config.yaml)
 - **Out of scope**: Repo files, editor config, templates folder
-- **References**: 
-  - Load `skills/notes-writer/zettelkasten-conventions.md` at runtime
-  - Load `skills/notes-writer/moc-management.md` at runtime
-  - Load `skills/notes-writer/detection-rules.md` at runtime
-  - Load `skills/notes-writer/templates.md` for note structure examples
+- **References**: `skills/notes-writer/config.md` for vault path resolution

@@ -1,212 +1,285 @@
 ---
 name: notes-writer
-description: >
-  Personal knowledge management skill using zettelkasten method. Captures learning,
-  findings, and work to a markdown-based zettelkasten vault. Manages note creation, MOC updates, linking,
-  and periodic vault maintenance. Activates after significant work, on maintenance triggers,
-  or when the user requests vault organization.
+description: Personal knowledge management skill using zettelkasten method. Captures learning, findings, and work to a markdown-based zettelkasten vault. Manages note creation, MOC updates, linking, and periodic vault maintenance. Activates after significant work, on maintenance triggers, or when the user requests vault organization.
 ---
 
-# Notes Writer — Knowledge Management
+# Notes Writer
 
 ## Overview
 
-This skill manages the user's personal knowledge vault using zettelkasten principles. It has three responsibilities:
+Three responsibilities: **capture** (turn findings into notes), **maintain** (surface hygiene issues), **audit** (dispatch vault-audit agent for structured cleanup).
 
-1. **Capture** — After meaningful work, propose writing a note and handle the full lifecycle: create the note, update MOCs, add cross-references
-2. **Maintain** — Detect and suggest fixes for vault health issues: orphan notes, missing links, stale MOCs, oversized notes
-3. **Audit** — On request, dispatch the `vault-audit` agent for structured cleanup (see `agents/vault-audit.md`)
+**Cardinal rule**: Never write or modify vault files without explicit user approval.
 
-**Cardinal rule**: Never write to the vault without explicit user approval. Propose first, write after confirmation.
-
-## Supporting Documents
-
-| File | Purpose |
-|------|---------|
-| `config.md` | Configuration via `$NOTES_WRITER_VAULT` env var and optional config.yaml |
-| `zettelkasten-conventions.md` | Note types, frontmatter standard, tagging taxonomy, linking rules, atomicity guidelines |
-| `templates.md` | All note templates with structure and examples |
-| `moc-management.md` | How to create, update, and maintain Maps of Content |
-| `periodic-review.md` | Weekly lite health check workflow |
-| `detection-rules.md` | Shared thresholds for orphan detection, oversizing, naming conventions |
-
-**Read these documents before writing any note.** They define the conventions this skill enforces.
-
-## Vault Configuration
-
-**Required**: Set environment variable `$NOTES_WRITER_VAULT` to your vault's absolute path.
-
-**Optional**: Create `~/.config/notes-writer/config.yaml` to customize folder roles and taxonomy. See `config.md` for schema.
-
-### Folder roles
-
-This skill recognizes these conceptual folder roles. Their exact paths are discovered from your vault structure or configured in `config.yaml`:
-
-- **MOC folder** — Maps of Content linking notes by topic
-- **Daily notes folder** — Fleeting notes (daily log, append-only)
-- **Meeting notes folder** — Meeting captures
-- **Tech notes folder** — Literature & permanent notes (can have subfolders by domain)
-- **Cheatsheets folder** — Reference notes
-- **Projects folder** — Project-scoped documentation
-- **To-dos folder** — Task lists
-
-On first use, if `config.yaml` doesn't exist, the skill discovers these by scanning your vault root and asking for clarification if ambiguous.
+**Graph role**: Suggest-only. Surface link and MOC candidates; the user decides what to connect.
 
 ---
 
-## When to Activate
+## Vault Config
 
-### Capture triggers
-Suggest a note at natural session checkpoints (task done, question answered, issue resolved):
+**Path resolution** (first match wins):
+1. `$NOTES_WRITER_VAULT` environment variable
+2. `vault_path` in `~/.config/notes-writer/config.yaml`
+3. Ask the user on first use
 
-| Situation | Note type | Template |
-|-----------|-----------|----------|
-| Feature implemented | Permanent note | Tech note |
-| Architecture/design decision made | Permanent note | Decision record |
-| Complex bug debugged | Permanent note | Tech note |
-| New service/tool set up | Setup guide | Setup guide |
-| Learned something from docs/articles | Literature note | Tech note |
-| Infrastructure change | Permanent note | Tech note |
-| Long dev session wrapping up | Fleeting note | Daily note |
-| Meeting just concluded | Meeting note | Meeting note |
+**Session start**: If vault is detected, read `MANIFEST.md` at vault root first (if it exists). This gives folder roles, MOC index, and recent notes without re-scanning everything.
 
-### Maintenance triggers
-Detect and suggest during any session:
-- **Orphan notes** — notes with no MOC link or inbound wikilinks
-- **Unlinked clusters** — related notes that should reference each other
-- **Stale MOCs** — MOCs with broken links or missing recent notes
-- **Oversized notes** — notes exceeding ~150 lines that could be split
-- **Periodic review due** — suggest a health check when >7 days since last review (see `periodic-review.md`)
-- **Note maturation** — daily note entries that are substantial enough to extract into standalone notes (see `zettelkasten-conventions.md` § Note Maturation)
-
-### Audit trigger
-When the user explicitly requests vault organization or cleanup, dispatch the `vault-audit` agent in dry-run mode. Relay the agent's change plan to the user. On approval, invoke the agent again in execute mode with the approved change set.
-
-### Don't activate for
-- Trivial fixes, single-line changes
-- Work already clear from git history
-- Repetitive tasks with no new knowledge
-- When the user is clearly in a hurry (read the room)
+See `config.md` for full config schema and folder-discovery behavior.
 
 ---
 
-## Workflow
+## Note Types
 
-Every note creation follows this 5-phase process:
+Three types only. No others.
+
+### `log` — Daily log
+- Append-only. Never rewrite existing entries.
+- Path: `daily/YYYY-MM-DD.md`
+- One file per day. Append to today's file; create it if missing.
+- No size limit.
+- Frontmatter:
+  ```yaml
+  ---
+  title: "YYYY-MM-DD"
+  date: YYYY-MM-DD
+  type: log
+  ---
+  ```
+
+### `knowledge` — Atomic evergreen note
+- One concept. Self-contained. Permanently useful.
+- Path: `knowledge/<slug>.md` (lowercase-kebab-case)
+- Max 150 lines. Over that: flag for split.
+- Frontmatter:
+  ```yaml
+  ---
+  title: "Human-readable title"
+  date: YYYY-MM-DD
+  type: knowledge
+  tags: [tag1, tag2]
+  ---
+  ```
+
+### `project` — Active work note
+- Scoped to one active project or initiative.
+- Path: `projects/<slug>.md` (lowercase-kebab-case)
+- Any size. Archive when project closes.
+- Frontmatter:
+  ```yaml
+  ---
+  title: "Project Name"
+  date: YYYY-MM-DD
+  type: project
+  status: active   # active | complete | archived
+  tags: [tag1, tag2]
+  ---
+  ```
+
+---
+
+## Templates
+
+### Log template
+```markdown
+---
+title: "YYYY-MM-DD"
+date: YYYY-MM-DD
+type: log
+---
+
+# YYYY-MM-DD
+
+## Done
+- 
+
+## Blockers
+- 
+
+## Links
+- 
+```
+
+### Knowledge template
+```markdown
+---
+title: ""
+date: YYYY-MM-DD
+type: knowledge
+tags: []
+---
+
+# Title
+
+One-sentence summary: what this note is about.
+
+## Body
+
+[Content here]
+
+## Links
+- 
+```
+
+### Project template
+```markdown
+---
+title: ""
+date: YYYY-MM-DD
+type: project
+status: active
+tags: []
+---
+
+# Project Name
+
+**Goal**: 
+
+## Notes
+
+## Links
+- 
+```
+
+---
+
+## Capture Workflow
+
+Three phases. Never skip a phase.
 
 ### Phase 1: Analyze
-- What was done or learned?
-- Which note type fits? (Use the decision tree in `zettelkasten-conventions.md`)
-- Does a similar note already exist? (Search the vault first — don't duplicate)
-- Which folder and filename?
+1. Identify note type (log / knowledge / project).
+2. Check if an existing note covers this concept. If yes, propose an update instead of a new file.
+3. Identify the target path.
 
 ### Phase 2: Propose
-One sentence, non-intrusive, at the end of your response:
+Show the user:
+- Proposed filename
+- Full proposed content (new note) or diff (update)
+- A `## Suggestions` block (if applicable) listing MOC or cross-link candidates — not auto-applied
 
-> "Worth documenting? I can write a [note type] about [specific topic] to your vault."
+Example suggestions block:
+```
+## Suggestions (optional — your call)
+- Add to [[Backend MOC]]? (7 notes already there)
+- Link from [[postgres-connection-pooling]]? (overlapping topic)
+```
 
-Include in your suggestion:
-- The note type and template you'd use
-- The proposed title and folder
-- Any related notes you'd link to
-
-**Wait for approval before proceeding.**
+Wait for approval before writing.
 
 ### Phase 3: Write
-- Create the note using the appropriate template from `templates.md`
-- Include proper YAML frontmatter (see `zettelkasten-conventions.md`)
-- Write in the user's style: terse, factual, no filler
-- Keep it atomic — one concept per note
-- For daily notes: append to existing file if it exists
+Execute only what the user approved. Refresh `MANIFEST.md` after writing (see MANIFEST section).
 
-### Phase 4: Link
-- **Update the parent MOC** — add a link entry with one-line description (see `moc-management.md`)
-- **Add cross-references** — link to related notes in the "See Also" section
-- **Update daily note** — if a daily note exists for today, append a line: `Created [[Note Title]] — <context>`
-- **Set frontmatter links** — populate `related:` and `moc:` fields
+---
 
-### Phase 5: Verify
-- Confirm the note file was created successfully
-- Confirm the MOC was updated
-- Check that all wikilinks in the note point to existing files
-- Report what was created: `"Created [[Note Title]] in <folder>, linked to [[MOC Name]]"`
+## Graph Maintenance: Suggest-Only
 
-### Fast path (daily entries only)
+The graph is valuable because it reflects deliberate human curation. AI proposes; user decides.
 
-For simple daily log entries, skip the full 5-phase workflow:
+**When to suggest a MOC candidate**:
+- ≥3 knowledge notes share a theme and no MOC exists for it
+- Surface once, not repeatedly
 
-1. **Detect**: The work is a quick fact, a minor task completed, or a brief observation
-2. **Propose**: `"Quick note to today's log? — [one-line summary]"`
-3. **Write**: Append to today's daily note (create if needed). No frontmatter, no MOC update.
+**When to suggest a cross-link**:
+- Strong conceptual overlap between a new note and an existing note
+- Overlap must be substantive (shared mechanism, not just shared keyword)
+- Suggest at most 2–3 links per capture; don't flood
 
-**Guard**: Only for fleeting notes (daily entries). All other types — tech notes, decisions, setup guides — go through the full workflow. If the entry is >3 lines on one topic, suggest extracting it into a proper note instead.
+**When to stay silent**:
+- New note clearly belongs to an existing MOC already noted in MANIFEST
+- Note is a daily log (logs don't generate link suggestions)
+- Would be repeating a suggestion already declined
+
+**Format**: Always in the `## Suggestions` block at end of Phase 2. Never apply without approval.
+
+---
+
+## MANIFEST.md
+
+A session-cheap index at vault root. Read it instead of re-scanning on every session.
+
+### Contents
+```markdown
+# Vault Manifest
+_Last updated: YYYY-MM-DD by notes-writer_
+
+## Folders
+- daily/      — Daily logs (append-only)
+- knowledge/  — Atomic evergreen notes
+- projects/   — Project-scoped notes
+- moc/        — Maps of Content
+
+## Active MOCs
+- [[Backend MOC]] (12 notes)
+- [[Postgres MOC]] (7 notes)
+
+## Recent notes (last 10)
+- 2026-05-13 — [[connection-pool-sizing]]
+- ...
+
+## Stats
+Notes: 187 · Orphans: 3 · Oldest stale MOC: 41 days
+```
+
+### When to read
+- At session start, if vault is detected and MANIFEST.md exists
+
+### When to refresh
+- After any successful capture (Phase 3)
+- After vault-audit execute mode completes
+
+Refreshing MANIFEST requires user approval (it's a vault write), except after vault-audit execute mode completes — the execute approval covers it.
 
 ---
 
 ## Updating Existing Notes
 
-Not all knowledge capture means creating new notes. Sometimes the right action is to update, extend, or supersede an existing note.
+**Update vs. new note**:
+- Same concept, needs refinement → update existing
+- New angle or distinct concept → new note
 
-### When to update vs. create new
-- **Update** when: Adding new findings to the same topic, correcting outdated information, appending a troubleshooting entry to a setup guide
-- **Create new** when: The topic is genuinely different, the existing note is already atomic and complete, the new knowledge deserves its own MOC entry
-
-### Update workflow
-1. **Search the vault** for existing notes on the topic (by title, tags, content)
-2. **If a match exists**, propose updating: `"[[Existing Note]] covers this topic — should I update it with [new details]?"`
-3. **Show the diff** — always present what will change before modifying
-4. **Apply the update** — append a section, revise content, or add new entries
-5. **Update timestamps** — if the note has evolved significantly, consider adding an `updated: YYYY-MM-DD` field to frontmatter
-6. **Check links** — verify cross-references and MOC entry still accurate after the change
-
-### Superseding notes
-When a note is no longer accurate:
-1. Add `outdated` to the note's status tags
-2. Add `superseded_by: Successor Note Title` to its frontmatter
-3. Create the successor note following the standard workflow
-4. Update the MOC: mark the old entry or replace it with the new one
+**Rules**:
+- Always show a diff before modifying any existing note
+- For `log` notes: append only — never rewrite existing entries
+- For `knowledge` notes: show the full before/after of changed sections
 
 ---
 
-## Integration with Other Skills
+## Audit Handoff
 
-This skill activates after other skills complete meaningful work. Recognize these handoff points:
+Dispatch `vault-audit` agent when:
+- User explicitly requests a vault audit or cleanup
+- Orphan count ≥5 (surfaced during maintenance scan)
+- A MOC hasn't been updated in >30 days
 
-| After this skill completes... | Suggest this note type |
-|-------------------------------|----------------------|
-| `systematic-debugging` finds a root cause | Tech note documenting the bug, root cause, and fix |
-| `writing-plans` finalizes an implementation plan | Decision record capturing the chosen approach |
-| `brainstorming` produces an approved design | Tech note documenting the architecture/design |
-| `executing-plans` completes an implementation | Tech note or daily entry summarizing what was built |
-| Any skill involving infrastructure changes | Setup guide or tech note |
-
-**How to recognize**: When you've just finished work using one of these skills, check if the outcome contains reusable knowledge before closing out the session.
+Relay the agent's output verbatim. Don't editorialize or summarize unless the user asks.
 
 ---
 
-## Red Flags — What NOT To Do
+## Detection Thresholds
 
-1. **Don't write without approval** — ever. Not even "just a quick daily note entry."
-2. **Don't create monolithic notes** — if you're writing >150 lines, stop and split
-3. **Don't duplicate** — always search the vault for existing notes on the topic before creating
-4. **Don't skip the MOC update** — every note must be linked to a MOC at creation time
-5. **Don't modify existing notes without showing a diff** — when appending or updating, show the user what will change
-6. **Don't create orphan notes** — every note must have at least one inbound link
-7. **Don't spam suggestions** — one suggestion per session end, max. Read the room.
-8. **Don't use inline hashtags for tags** — tags go in frontmatter `tags:` array (exception: legacy meeting notes)
-9. **Don't create a MOC without asking** — MOCs change vault navigation, always propose first
+Run these checks during maintenance scans (not on every capture):
+
+| Issue | Threshold | Action |
+|-------|-----------|--------|
+| Orphan | `knowledge` note with 0 incoming links after 7 days | Flag for review |
+| Oversized | `knowledge` note >150 lines | Flag for split |
+| Empty | Any note <3 content lines (all types) | Flag for deletion |
+| Stale MOC | MOC not updated >30 days | Flag for review |
+| Naming violation | Filename not lowercase-kebab-case | Flag for rename |
+
+Report all flags; don't auto-fix.
 
 ---
 
-## Rules
+## Red Flags
 
-1. **Ask first.** Never write to the vault without explicit approval.
-2. **Be specific.** "Document the [specific topic] fix" — not "document something."
-3. **Follow conventions.** Every note must comply with `zettelkasten-conventions.md` — frontmatter, tags, links, atomicity.
-4. **Use templates.** Always use the appropriate template from `templates.md`.
-5. **Update MOCs.** Every note creation includes a MOC update per `moc-management.md`.
-6. **Append daily notes, create tech notes.** Check if `YYYY-MM-DD.md` exists before creating.
-7. **Match the user's writing style.** Terse, factual, no filler. Mirror existing note tone.
-8. **Search before creating.** Always check if a note on the topic already exists.
-9. **Link generously.** Every note should connect to at least one other note and one MOC.
-10. **Suggest maintenance.** When you notice vault health issues, mention them briefly.
+Never do these:
+
+- **Don't auto-create MOCs** — user creates MOCs; you suggest when thresholds are met
+- **Don't auto-add wikilinks** to existing notes without showing a diff and getting approval
+- **Don't write** without explicit approval (cardinal rule)
+- **Don't invent note types** — log, knowledge, project only
+- **Don't rewrite log entries** — append only
+- **Don't skip the Propose phase** — even for "simple" captures
+- **Don't repeat declined suggestions** — if user ignores a MOC/link suggestion, don't re-raise it
+- **Don't scan the whole vault on every session** — read MANIFEST.md first
